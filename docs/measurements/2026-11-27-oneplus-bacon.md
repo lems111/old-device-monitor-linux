@@ -167,3 +167,20 @@ Findings:
 - Reading one canvas column per panel row missed the cache on every pixel. Banding cut the renderer's CPU by 2.3×. The quarter turn still costs about 0.7 s per 120 s (about 16 MB of extra memory traffic per redraw), roughly 0.15 % of one core.
 - The theme costs nothing measurable: on the phone, 5 renders take the same time in dark and cyberpunk, with or without rotation.
 - Power is unchanged within noise (1029 mW against 1028 mW); the backlight dominates.
+
+## 2026-12-12: Clock card
+
+The clock card is a fixed white-on-black face with seven-segment digits drawn as shapes (no new font). It redraws once a minute, and new frames redraw it only when the carousel dots change. Renderer CPU from `/proc/<pid>/stat` over 120 s, landscape, with the dashboard busy:
+
+| Card shown | Renderer CPU / 120 s | Renderer RSS | Binary |
+|---|---|---|---|
+| Dashboard (landscape, cyberpunk) | 1.63 s | 8940 KB | 145180 B |
+| Clock | 0.21 s | 9052 KB | 148828 B |
+
+## 2026-12-12: Overview grid and wrap-around
+
+Tapping the dots opens a grid of the cards; swipes wrap at the ends. The grid is drawn only while it is open (it closes after 10 s), so idle cost is unchanged.
+
+| Card shown | Renderer CPU / 120 s | Renderer RSS | Binary |
+|---|---|---|---|
+| Dashboard page 1 (landscape, cyberpunk) | 1.74 s | 9148 KB | 154740 B |

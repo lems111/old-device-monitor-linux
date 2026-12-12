@@ -12,6 +12,8 @@ The palettes are the `themes[]` table in `renderer/odm-render.c`; the `C_*` name
 
 - **Cyberpunk** (the OnePlus One's profile default): near-black violet screen, cyan titles, magenta-violet panel edges with clipped corners, glowing sparklines and upper-case titles. Shape and size follow the same rules; a `warn` or `crit` card is outlined in its state color.
 
+The clock card ignores the palette: it is always white on black, like a bedside digital clock, and `check_theme.py` checks it against that face in every theme.
+
 None of them saves power on this LCD: an all-black screen draws only about 1 % less than an all-white one ([measurements](measurements/2026-11-27-oneplus-bacon.md)). On an OLED, dark would save power; on real e-paper, only the e-paper palette makes sense.
 
 ## Colors

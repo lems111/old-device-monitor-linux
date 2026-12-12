@@ -324,6 +324,14 @@ static const Theme themes[] = {
      .accent = 0x00e5ff, .edge = 0x7a2ee0},
 };
 enum { NTHEMES = sizeof themes / sizeof *themes };
+/* The clock card's own face, whatever the theme: a classic digital clock,
+ * white on black. Not a choice in settings; check_theme.py checks it on the
+ * clock card. mono, so states keep their shapes. */
+static const Theme clock_face =
+    {.name = "clock", .mono = 1,
+     .bg = 0x000000, .card = 0x000000, .line = 0x404040, .text = 0xffffff, .dim = 0xc8c8c8,
+     .ok = 0xc8c8c8, .caution = 0xffffff, .warn = 0xffffff, .hot = 0xffffff, .crit = 0xffffff, .idle = 0xa0a0a0,
+     .accent = 0xffffff, .edge = 0x404040};
 static const Theme *th = &themes[0];
 static int theme_find(const char *name) {
     for (int i = 0; i < NTHEMES; i++)
@@ -854,15 +862,19 @@ static void layout(Canvas *c, J *root, Layout *o, int m, int gap, int top) {
 }
 
 /* Carousel: the dashboard's pages, then the device battery (when it has a
- * fuel gauge), then settings. A swipe moves one card; nothing else moves it,
- * so the card picked stays until the next swipe. */
-enum { V_DASH, V_BAT, V_SET };
+ * fuel gauge), then the clock, then settings. A swipe moves one card and
+ * wraps at the ends; a tap on the dots opens the overview grid, where a tap
+ * jumps to any card. Nothing else moves it, so the card picked stays. */
+enum { V_DASH, V_BAT, V_CLOCK, V_SET };
 static int g_view = V_DASH, g_page, g_npages = 1, g_dash_worst[MAXW];
 static int g_bpage, g_bpages = 1, g_bat_worst[MAXW]; /* the battery card can page too */
 static time_t g_clock;
 static int g_rot; /* see present() */
 static char g_bar_title[96]; /* landscape: title shown in the status bar, if any */
 static long g_bar_age = -2;  /* with it: -1 fresh dot, >= 0 stale age, -2 neither */
+static int g_bar_noclock;    /* the clock card: no time and date in the bar */
+/* For the overview: each card's title, and the labels on each page. */
+static char g_dash_title[64], g_bat_title[64], g_dash_sum[MAXW][96], g_bat_sum[MAXW][96];
 static void draw_status(Canvas *c);
 static void draw_dots(Canvas *c);
 
@@ -883,8 +895,12 @@ static void render(Canvas *c, const char *frame, long age, const char *err, int 
                       : (int)jnum(root, "v", 0) != 1 ? "Unsupported frame version" : NULL;
     int *sel = dash ? &g_page : &g_bpage, *np = dash ? &g_npages : &g_bpages;
     int *wst = dash ? g_dash_worst : g_bat_worst;
+    char (*sum)[96] = dash ? g_dash_sum : g_bat_sum;
+    char *ctitle = dash ? g_dash_title : g_bat_title;
     if (msg) {
         *sel = 0, *np = 1, wst[0] = 0;
+        ctitle[0] = 0;
+        snprintf(sum[0], sizeof sum[0], "%s", msg);
         if (draw) { center_msg(c, msg, root ? NULL : err); draw_status(c); draw_dots(c); }
         return;
     }
@@ -912,6 +928,17 @@ static void render(Canvas *c, const char *frame, long age, const char *err, int 
     }
     *sel = page; *np = lo.npages;
     memcpy(wst, worst, sizeof worst);
+    title_case(ctitle, 64, jstr(root, "title", ""));
+    for (int p = 0; p < lo.npages; p++) sum[p][0] = 0;
+    for (int i = 0; i < lo.nw; i++) { /* each label once, in order */
+        char *s = sum[lo.page[lo.row[i]]], pat[64], probe[104];
+        const char *lab = jstr(lo.item[i], "label", "");
+        size_t k = strlen(s);
+        snprintf(pat, sizeof pat, ", %s,", lab);
+        snprintf(probe, sizeof probe, ", %s,", s);
+        if (!*lab || strstr(probe, pat) || k + strlen(lab) + 3 > sizeof sum[0]) continue;
+        snprintf(s + k, sizeof sum[0] - k, "%s%s", k ? ", " : "", lab);
+    }
     if (!draw) return;
 #ifdef ODM_TRACE
     fprintf(stderr, "pages\t%d\tscale\t%d\n", lo.npages, ty_L * 100 / ty_T);
@@ -1481,6 +1508,7 @@ static void draw_status(Canvas *c) {
         r = tx;
     }
     /* Left: the time, then the date, without the weekday if it would crowd. */
+    if (g_bar_noclock) return;
     struct tm tm;
     localtime_r(&g_clock, &tm);
     snprintf(s, sizeof s, "%d:%02d %s", tm.tm_hour % 12 ? tm.tm_hour % 12 : 12, tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
@@ -1490,19 +1518,113 @@ static void draw_status(Canvas *c) {
     if (x + text_width(&font_regular, s, px) <= r - px / 2) text(c, &font_regular, x, base, s, px, C_DIM);
 }
 
-static int nbat(void) { return bat_dir[0] ? g_bpages : 0; }
-static int card_count(void) { return g_npages + nbat() + 1; }
-static int card_index(void) {
-    return g_view == V_DASH ? g_page : g_view == V_BAT && nbat() ? g_npages + g_bpage : card_count() - 1;
+/* ---------------------------------------------------------------- clock */
+
+/* Seven-segment digits drawn as shapes, not a font: segments a-g as bits 0-6. */
+static const unsigned char seg7[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f};
+
+/* One segment: a bar of thickness t with 45-degree points at both ends,
+ * from tip (x, y) along x (or along y when vert), len long; antialiased tips. */
+static void seg_bar(Canvas *c, int x, int y, int len, int t, int vert, uint32_t col) {
+    for (int j = 0; j < t; j++) {
+        float d = fabsf(j + 0.5f - t / 2.0f), a0 = d, a1 = len - d;
+        if (a1 <= a0) continue;
+        for (int i = (int)a0; i < (int)ceilf(a1); i++) {
+            float cov = fminf(i + 1.0f, a1) - fmaxf((float)i, a0);
+            int al = cov >= 1 ? 255 : (int)(cov * 255);
+            if (vert) blend(c, x - t / 2 + j, y + i, col, al);
+            else blend(c, x + i, y - t / 2 + j, col, al);
+        }
+    }
 }
-/* Move d cards; returns 0 at either end. */
-static int card_step(int d) {
-    int i = card_index() + d;
+
+static void digit7(Canvas *c, int x, int y, int W, int H, int t, int d, uint32_t col) {
+    if (d < 0 || d > 9) return;
+    int g = t / 8 > 1 ? t / 8 : 1, m = seg7[d], hl = W - t - 2 * g, vl = H / 2 - t - 2 * g;
+    int xl = x + t / 2, xr = x + W - t / 2, yt = y + t / 2, ym = y + H / 2, yb = y + H - t / 2;
+    if (m & 1) seg_bar(c, xl + g, yt, hl, t, 0, col);           /* a */
+    if (m & 2) seg_bar(c, xr, yt + g, vl, t, 1, col);           /* b */
+    if (m & 4) seg_bar(c, xr, ym + g, vl, t, 1, col);           /* c */
+    if (m & 8) seg_bar(c, xl + g, yb, hl, t, 0, col);           /* d */
+    if (m & 16) seg_bar(c, xl, ym + g, vl, t, 1, col);          /* e */
+    if (m & 32) seg_bar(c, xl, yt + g, vl, t, 1, col);          /* f */
+    if (m & 64) seg_bar(c, xl + g, ym, hl, t, 0, col);          /* g */
+}
+
+static const char *const wday_full[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+static const char *const mon_full[] = {"January", "February", "March", "April", "May", "June", "July",
+                                       "August", "September", "October", "November", "December"};
+
+/* A classic digital clock: 12-hour H:MM in white segments on black, AM/PM
+ * beside it, the date under it. Positions are fixed, like a real clock, so a
+ * one-digit hour leaves its place dark. No seconds: one redraw a minute. */
+static void draw_clock(Canvas *c) {
+    const Theme *keep = th;
+    th = &clock_face;
+    fill(c, 0, 0, c->w, c->h, C_BG);
+    g_bar_title[0] = 0;
+    struct tm tm;
+    localtime_r(&g_clock, &tm);
+    int h12 = tm.tm_hour % 12 ? tm.tm_hour % 12 : 12;
+    const char *ap = tm.tm_hour < 12 ? "AM" : "PM";
+    char date[64];
+    snprintf(date, sizeof date, "%s, %s %d, %d", wday_full[tm.tm_wday], mon_full[tm.tm_mon], tm.tm_mday,
+             tm.tm_year + 1900);
+
+    int m = marg(c), top = card_top(c), bot = c->h - m - foot_h(), A = bot - top - m;
+    int dpx = fit(&font_regular, date, ty_T * 16 / 10, c->w - 4 * m), apx = ty_T * 14 / 10;
+    int aw = text_width(&font_bold, ap, apx);
+    /* Digit height H: the largest that fits the width and leaves room for the date. */
+    int H = (A - dpx * 2) * 9 / 10;
+    for (;; H -= H / 50 + 1) {
+        int W = H * 11 / 20, sp = W / 4;
+        if (4 * W + 4 * sp + W / 3 + aw <= c->w - 4 * m || H < ty_T) break;
+    }
+    int W = H * 11 / 20, sp = W / 4, t = H / 9, cw = W / 3;
+    int dg[4] = {h12 >= 10 ? 1 : -1, h12 % 10, tm.tm_min / 10, tm.tm_min % 10};
+    /* Center what is lit: skip the dark first place and the empty left of a 1. */
+    int off = dg[0] < 0 ? W + sp + (dg[1] == 1 ? W - t : 0) : W - t;
+    int total = 4 * W + 4 * sp + cw + aw, x = (c->w - (total - off)) / 2 - off;
+    int y = top + (A - (H + dpx * 2)) / 2 + m / 2;
+    for (int i = 0; i < 4; i++) {
+        digit7(c, x, y, W, H, t, dg[i], C_TEXT);
+        x += W + sp;
+        if (i == 1) { /* colon */
+            int cx = x - sp / 2 + cw / 2 - t / 2;
+            fill(c, cx, y + H * 3 / 10 - t / 2, t, t, C_TEXT);
+            fill(c, cx, y + H * 7 / 10 - t / 2, t, t, C_TEXT);
+            x += cw;
+        }
+    }
+    text(c, &font_bold, x, y + ascent(&font_bold, apx), ap, apx, C_TEXT);
+    text(c, &font_regular, (c->w - text_width(&font_regular, date, dpx)) / 2, y + H + dpx * 2 - dpx / 3, date,
+         dpx, C_TEXT);
+    g_bar_noclock = 1;
+    draw_status(c);
+    g_bar_noclock = 0;
+    draw_dots(c);
+    th = keep;
+}
+
+static int nbat(void) { return bat_dir[0] ? g_bpages : 0; }
+static int card_count(void) { return g_npages + nbat() + 2; }
+static int card_index(void) {
+    return g_view == V_DASH ? g_page : g_view == V_BAT && nbat() ? g_npages + g_bpage
+           : g_view == V_CLOCK ? g_npages + nbat() : card_count() - 1;
+}
+/* Show card i; returns 0 if there is no such card. */
+static int card_go(int i) {
     if (i < 0 || i >= card_count()) return 0;
     if (i < g_npages) g_view = V_DASH, g_page = i;
     else if (i < g_npages + nbat()) g_view = V_BAT, g_bpage = i - g_npages;
+    else if (i == g_npages + nbat()) g_view = V_CLOCK;
     else g_view = V_SET;
     return 1;
+}
+/* Move d cards, wrapping at the ends; returns 0 if there is only one. */
+static int card_step(int d) {
+    int n = card_count();
+    return n > 1 && card_go(((card_index() + d) % n + n) % n);
 }
 
 /* One dot per card, colored by the worst state on it (settings: none); a
@@ -1518,6 +1640,128 @@ static void draw_dots(Canvas *c) {
         if (i == cur) { disc(c, cx, cy, r * 3 / 2, C_TEXT); disc(c, cx, cy, r * 3 / 2 - 3, C_BG); }
         disc(c, cx, cy, i == cur ? r : r * 3 / 4, col);
     }
+}
+
+/* ------------------------------------------------------------- overview */
+
+/* A grid with a tile per card: its title, what is on it, and its worst state
+ * like a widget's (outline and bar; e-paper by shape). The dot in the corner
+ * matches the dots below, ringed on the card shown. A tap on a tile jumps
+ * there; a tap elsewhere, a swipe or GRID_MS without a touch closes it. */
+enum { GRID_MS = 10000 };
+static int g_grid, g_ntiles;
+static Box g_tiles[MAXW];
+
+static void card_info(int i, char *title, size_t tl, char *sub, size_t sl, int *st) {
+    *st = ST_NONE;
+    sub[0] = 0;
+    if (i < g_npages) {
+        snprintf(title, tl, g_npages > 1 ? "%s %d" : "%s", g_dash_title[0] ? g_dash_title : "Dashboard", i + 1);
+        snprintf(sub, sl, "%s", g_dash_sum[i]);
+        *st = g_dash_worst[i];
+    } else if (i < g_npages + nbat()) {
+        int p = i - g_npages;
+        snprintf(title, tl, g_bpages > 1 ? "%s %d" : "%s", g_bat_title[0] ? g_bat_title : "Battery", p + 1);
+        snprintf(sub, sl, "%s", g_bat_sum[p]);
+        *st = g_bat_worst[p];
+    } else if (i == g_npages + nbat()) {
+        struct tm tm;
+        localtime_r(&g_clock, &tm);
+        title_case(title, tl, "Clock");
+        snprintf(sub, sl, "%d:%02d %s", tm.tm_hour % 12 ? tm.tm_hour % 12 : 12, tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
+    } else {
+        title_case(title, tl, "Settings");
+        snprintf(sub, sl, "Brightness, Theme, Power");
+    }
+}
+
+/* Lay a comma list on up to lines lines of maxw, lh apart, ending in "+N"
+ * for the items left out. Draws only when c is set; returns the lines used. */
+static int list_lines(Canvas *c, int x, int y, const char *s, int px, int maxw, int lines, int lh, uint32_t col) {
+    const char *it[32];
+    int il[32], n = 0, i = 0, l = 0;
+    for (const char *p = s; *p && n < 32;) {
+        const char *e = strstr(p, ", ");
+        it[n] = p, il[n++] = e ? (int)(e - p) : (int)strlen(p);
+        p = e ? e + 2 : p + strlen(p);
+    }
+    for (; l < lines && i < n; l++) {
+        char buf[128] = "", tr[128], full[140];
+        int k = i, cut = 0;
+        for (; k < n; k++) {
+            snprintf(tr, sizeof tr, "%s%s%.*s", buf, k > i ? ", " : "", il[k], it[k]);
+            if (l == lines - 1 && k < n - 1) snprintf(full, sizeof full, "%s, +%d", tr, n - k - 1);
+            else snprintf(full, sizeof full, "%s", tr);
+            if (text_width(&font_regular, full, px) > maxw) {
+                /* An item too wide for a line of its own is only counted. */
+                if (k == i) snprintf(buf, sizeof buf, "+%d", n - i), k = n, cut = 1;
+                break;
+            }
+            memcpy(buf, tr, sizeof buf);
+        }
+        if (!cut && l == lines - 1 && k < n) snprintf(buf + strlen(buf), sizeof buf - strlen(buf), ", +%d", n - k);
+        if (c) text(c, &font_regular, x, y + l * lh, buf, px, col);
+        i = k;
+    }
+    return l;
+}
+
+static void draw_grid(Canvas *c) {
+    fill(c, 0, 0, c->w, c->h, C_BG);
+    g_bar_title[0] = 0;
+    set_type(10);
+    int m = marg(c), gap = m * 2 / 3, wide = c->w > c->h, t0 = card_top(c), hh = wide ? 0 : ty_M * 17 / 10;
+    char tt[32];
+    title_case(tt, sizeof tt, "All cards");
+    if (wide) snprintf(g_bar_title, sizeof g_bar_title, "%s", tt), g_bar_age = -2;
+    else text(c, &font_bold, m, t0 + (hh + ascent(&font_bold, ty_M)) / 2 - ty_M / 8, tt, ty_M, C_ACCENT);
+    int n = card_count(), cur = card_index();
+    int cols = wide ? (n <= 4 ? 2 : n <= 9 ? 3 : 4) : (n <= 3 ? 1 : 2), rows = (n + cols - 1) / cols;
+    int top = t0 + hh + gap, bot = c->h - m - foot_h() - gap;
+    int tw = (c->w - 2 * m - (cols - 1) * gap) / cols, tht = (bot - top - (rows - 1) * gap) / rows;
+    int L = ty_L, pad = PAD, acc = ACC, r = ty_T / 5, lh = ty_T * 3 / 2;
+    int iw = tw - 2 * pad - acc - r * 4, tpx = ty_M;
+    /* One title size for every tile: the largest that fits them all. */
+    for (int i = 0; i < n; i++) {
+        char title[96], sub[128];
+        int st;
+        card_info(i, title, sizeof title, sub, sizeof sub, &st);
+        int f = fit(&font_bold, title, ty_M, iw);
+        if (f < tpx) tpx = f;
+    }
+    int lines = (tht - 2 * pad - tpx * 13 / 10) / lh;
+    lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
+    g_ntiles = 0;
+    for (int i = 0; i < n && i < MAXW; i++) {
+        Box b = {m + i % cols * (tw + gap), top + i / cols * (tht + gap), tw, tht};
+        char title[96], sub[128];
+        int st;
+        card_info(i, title, sizeof title, sub, sizeof sub, &st);
+        uint32_t sc = st ? state_color(st) : C_DIM, card = C_CARD, fg = C_TEXT, lab = C_DIM;
+        if (th->mono && st == ST_CRIT) card = C_TEXT, fg = lab = sc = C_BG;
+        panel(c, b.x, b.y, b.w, b.h, L / 4, card, st == ST_WARN || st == ST_CRIT ? sc : C_EDGE);
+        if (th->mono && st == ST_WARN) rrect(c, b.x, b.y, acc * 2, b.h, acc / 2, sc);
+        else if (st != ST_NONE) rrect(c, b.x, b.y + b.h / 6, acc, b.h * 2 / 3, acc / 2, sc);
+        int ix = b.x + pad + acc, sw = iw + r * 4;
+        int used = list_lines(NULL, 0, 0, sub, ty_T, sw, lines, lh, 0), blk = tpx * 13 / 10 + used * lh - lh / 3;
+        int y = b.y + (b.h - blk) / 2 + ascent(&font_bold, tpx);
+        text(c, &font_bold, ix, y, title, tpx, i == cur && card == C_CARD ? C_ACCENT : fg);
+        list_lines(c, ix, y + tpx * 3 / 10 + lh, sub, ty_T, sw, lines, lh, lab);
+        int cx = b.x + b.w - pad - r * 2, cy = b.y + pad + r * 2;
+        if (i == cur) { disc(c, cx, cy, r * 3 / 2, fg); disc(c, cx, cy, r * 3 / 2 - 3, card); }
+        disc(c, cx, cy, i == cur ? r : r * 3 / 4, sc);
+        g_tiles[g_ntiles++] = b;
+    }
+    draw_status(c);
+    draw_dots(c);
+}
+
+static int tile_hit(int x, int y) {
+    for (int i = 0; i < g_ntiles; i++) {
+        Box b = g_tiles[i];
+        if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return i;
+    }
+    return -1;
 }
 
 /* -------------------------------------------------------------- display */
@@ -1867,7 +2111,7 @@ static void usage(void) {
             "          [--brightness PCT] [--backlight-power RAW:MW,...] [--theme dark|light|epaper|cyberpunk]\n"
             "          [--state FILE] [--touch DEV|none] [--min-cap PX] [--power-supply DIR] [--rotate 0|90|180|270]\n"
             "       %s --in FRAME.json --out SHOT.ppm [--size WxH] [--age SEC] [--font-dir DIR]\n"
-            "          [--screen settings|battery] [--page N] [--min-cap PX] [--theme NAME]\n"
+            "          [--screen settings|battery|clock|grid] [--page N] [--clock EPOCH] [--min-cap PX] [--theme NAME]\n"
             "          [--power-supply DIR] [--rotate 0|90|180|270]\n",
             progname, progname);
     exit(2);
@@ -1905,6 +2149,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--size")) { if (sscanf(v, "%dx%d", &w, &h) != 2) usage(); }
         else if (!strcmp(a, "--min-cap")) { g_cap = atoi(v); if (g_cap < 4 || g_cap > 400) usage(); }
         else if (!strcmp(a, "--page")) g_page = atoi(v);
+        else if (!strcmp(a, "--clock")) g_clock = (time_t)atoll(v); /* --in only: the time shown */
         else if (!strcmp(a, "--power-supply")) ps_dir = v;
         else if (!strcmp(a, "--rotate")) {
             g_rot = atoi(v);
@@ -1930,7 +2175,7 @@ int main(int argc, char **argv) {
         c.w = c.stride = w; c.h = h;
         c.px = malloc((size_t)w * h * 4);
         type_init(h);
-        g_clock = time(NULL);
+        if (!g_clock) g_clock = time(NULL);
 #ifdef __linux__
         wifi_read();
 #endif
@@ -1943,6 +2188,8 @@ int main(int argc, char **argv) {
         render(&c, bj, -1, NULL, V_BAT, 0);
         if (!strcmp(screen, "settings")) g_view = V_SET, draw_settings(&c);
         else if (!strcmp(screen, "battery")) g_view = V_BAT, render(&c, bj, -1, NULL, V_BAT, 1);
+        else if (!strcmp(screen, "clock")) g_view = V_CLOCK, draw_clock(&c);
+        else if (!strcmp(screen, "grid")) g_grid = 1, draw_grid(&c);
         else render(&c, frame, age, age >= 0 ? "connection refused" : NULL, V_DASH, 1);
         if (write_ppm(&c, out)) die(out);
         return 0;
@@ -1984,6 +2231,7 @@ int main(int argc, char **argv) {
     long last_ok = -1, refresh = 5, stale_after = 15, next_poll = 0, shown_age = -2;
     int dirty = 1, manual_off = 0, shown_wifi = -2;
     long bat_next = 0, shown_min = -1;
+    long long grid_until = 0;
     static char crit_now[1024], crit_manual[1024], bat_word[32], bat_word_shown[32];
     static char crit_front[1024], crit_bat[512], bat_json[8192], bat_shown[8192];
     bat_find();
@@ -1997,19 +2245,29 @@ int main(int argc, char **argv) {
             if (!s.on) {
                 /* The first touch on a dark panel only wakes it. */
                 manual_off = 0;
-            } else if (g != T_TAP) {
-                if (card_step(g == T_NEXT ? 1 : -1)) {
+            } else if (g != T_TAP || g_grid) {
+                int was = card_index(), moved;
+                if (g_grid) { /* any touch closes the overview; a tile jumps */
+                    g_grid = 0, dirty = 1;
+                    moved = g == T_TAP ? card_go(tile_hit(gx, gy)) : card_step(g == T_NEXT ? 1 : -1);
+                } else moved = card_step(g == T_NEXT ? 1 : -1);
+                if (moved && card_index() != was) {
                     dirty = 1;
                     if (g_view == V_BAT) bat_next = 0; /* fresh numbers */
                     fprintf(stderr, "%s: card %d of %d\n", progname, card_index() + 1, card_count());
                 }
-            } else if (g_view == V_SET) {
-                int id = settings_hit(gx, gy);
+            } else {
+                int id = g_view == V_SET ? settings_hit(gx, gy) : B_NONE;
                 if (id == B_SLEEP) sleep_now = 1;
                 else if (id) settings_press(id), settings_save();
                 if (id == B_DIM || id == B_BRIGHT) backlight_set(g_bright);
                 if (id >= B_THEME0) fprintf(stderr, "%s: theme %s\n", progname, th->name);
                 if (id) dirty = 1;
+                /* A tap on the dots (or just above them) opens the overview. */
+                else if (gy >= c.h - (marg(&c) + foot_h()) * 3 / 2) {
+                    g_grid = 1, grid_until = now_ms() + GRID_MS, dirty = 1;
+                    fprintf(stderr, "%s: overview\n", progname);
+                }
             }
         }
         if (now >= next_poll) {
@@ -2025,7 +2283,15 @@ int main(int argc, char **argv) {
                     if (refresh < 1) refresh = 1;
                     if (refresh > 3600) refresh = 3600;
                     crit_labels(root, crit_front, sizeof crit_front);
-                    last_ok = now; err = NULL; dirty = 1;
+                    last_ok = now; err = NULL;
+                    /* Off the dashboard, new data only matters to the dots. */
+                    if (g_view == V_DASH && !g_grid) dirty = 1;
+                    else {
+                        int was[MAXW], np = g_npages;
+                        memcpy(was, g_dash_worst, sizeof was);
+                        render(&c, frame, -1, NULL, V_DASH, 0);
+                        if (np != g_npages || memcmp(was, g_dash_worst, sizeof was)) dirty = 1;
+                    }
                 } else {
                     err = "bad frame"; etag[0] = 0;
                 }
@@ -2054,7 +2320,7 @@ int main(int argc, char **argv) {
         /* Redraw on new data, on going stale or fresh, and every 10 s while
          * stale so the age stays honest. */
         long age_bucket = age_now < 0 ? -1 : age_now / 10;
-        if (age_bucket != shown_age || (last_ok < 0 && err != shown_err)) dirty = 1;
+        if ((age_bucket != shown_age && g_view == V_DASH && !g_grid) || (last_ok < 0 && err != shown_err)) dirty = 1;
         /* Off on demand: the power key or "Turn off now". It stays off until a
          * touch, the power key, or a widget that newly turns crit. */
         int crit_woke = 0;
@@ -2066,6 +2332,7 @@ int main(int argc, char **argv) {
         }
         if (manual_off && new_crit(crit_now, crit_manual)) manual_off = 0, crit_woke = 1;
         int want_on = !manual_off;
+        if (g_grid && (now_ms() >= grid_until || !want_on)) g_grid = 0, dirty = 1;
         if (want_on != s.on) {
             if (want_on) {
                 screen_power(&s, 1);
@@ -2087,9 +2354,11 @@ int main(int argc, char **argv) {
             const char *f = last_ok >= 0 ? frame : NULL;
             /* Page counts of the other cards, for the dots. */
             if (!bat_json[0]) bat_frame(bat_json, sizeof bat_json, (long)time(NULL));
-            if (g_view != V_DASH) render(&c, f, age_now, err, V_DASH, 0);
-            if (g_view != V_BAT && bat_dir[0]) render(&c, bat_json, -1, NULL, V_BAT, 0);
-            if (g_view == V_SET) draw_settings(&c);
+            if (g_view != V_DASH || g_grid) render(&c, f, age_now, err, V_DASH, 0);
+            if ((g_view != V_BAT || g_grid) && bat_dir[0]) render(&c, bat_json, -1, NULL, V_BAT, 0);
+            if (g_grid) draw_grid(&c);
+            else if (g_view == V_SET) draw_settings(&c);
+            else if (g_view == V_CLOCK) draw_clock(&c);
             else if (g_view == V_BAT) {
                 memcpy(bat_shown, bat_json, sizeof bat_shown);
                 render(&c, bat_json, -1, NULL, V_BAT, 1);
@@ -2115,6 +2384,7 @@ int main(int argc, char **argv) {
             long long to_min = 60000 - (rt.tv_sec % 60 * 1000 + rt.tv_nsec / 1000000) + 20;
             if (now_ms() + to_min < wake_ms) wake_ms = now_ms() + to_min;
         }
+        if (g_grid && grid_until < wake_ms) wake_ms = grid_until;
         long long ms = wake_ms - now_ms();
         /* Sleep until the next deadline or a touch; no periodic wakeups. */
         struct pollfd pfd[2];

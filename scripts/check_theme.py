@@ -6,11 +6,12 @@
 
 Builds a host copy of the renderer with -DODM_TRACE, which logs every text run
 (font, pixel size, color, background under it). For every theme (or just
---theme) it renders every dashboard page (fresh, and stale) and the settings
-screen from renderer/fixtures/theme-sample.json, with the same --min-cap the
+--theme) it renders every dashboard page (fresh, and stale), the battery and
+clock cards and the settings screen from renderer/fixtures/theme-sample.json, with the same --min-cap the
 installer passes for this device and distance, then checks each text run:
 
   color     text and background are colors of that theme in odm-render.c
+            (the clock card: of clock_face, its fixed white-on-black face)
   contrast  active text is at least 4.5:1 (disabled text is exempt;
             text on the dimmed stale screen is reported, not failed)
   size      capital letters are at least 16 arcminutes tall at the device's
@@ -123,6 +124,7 @@ def main():
     fdir = fonts()
     ratio = {"regular": cap_ratio(fdir / "DroidSans.ttf"), "bold": cap_ratio(fdir / "DroidSans-Bold.ttf")}
     all_themes = themes()
+    clock = all_themes.pop("clock")
     if args.theme and args.theme not in all_themes:
         sys.exit("unknown theme %s; have %s" % (args.theme, ", ".join(all_themes)))
     out = args.keep or Path(tempfile.mkdtemp())
@@ -145,15 +147,16 @@ def main():
     fails = 0
     for name, theme in all_themes.items():
         if not args.theme or name == args.theme:
-            fails += check(name, theme, exe, base, power, out, ratio, px_mm, dist)
+            fails += check(name, theme, exe, base, power, out, ratio, px_mm, dist, clock)
     if args.keep:
         print("\nScreens saved in", out)
     print("\n%d failing style(s)" % fails)
     sys.exit(1 if fails else 0)
 
 
-def check(tname, theme, exe, base, power, out, ratio, px_mm, dist):
+def check(tname, theme_, exe, base, power, out, ratio, px_mm, dist, clock):
     base = base + ["--theme", tname]
+    theme = theme_
     shade = make_shade(next(k for k, v in theme.items() if v == "C_BG"))
     settings = ["--screen", "settings", "--brightness", "31"] + (["--backlight-power", power] if power else [])
     screens = {
@@ -161,6 +164,8 @@ def check(tname, theme, exe, base, power, out, ratio, px_mm, dist):
         "dashboard-stale": ["--age", "300"],
         "settings": settings,
         "battery": ["--screen", "battery", "--power-supply", str(FIXTURE.parent / "power_supply")],
+        "grid": ["--screen", "grid", "--power-supply", str(FIXTURE.parent / "power_supply")],
+        "clock": ["--screen", "clock", "--clock", "1797101880"],  # 12:58 PM in most zones: widest time
     }
 
     c_line = next(k for k, v in theme.items() if v == "C_LINE")
@@ -175,6 +180,7 @@ def check(tname, theme, exe, base, power, out, ratio, px_mm, dist):
         if r.returncode:
             sys.exit("%s: renderer failed: %s" % (name, r.stderr.strip()))
         dimmed = False
+        theme = clock if name == "clock" else theme_
         for line in r.stderr.splitlines():
             if line == "dim":
                 dimmed = True
