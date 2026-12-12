@@ -15,6 +15,5 @@ The repository is meant to be published on GitHub. It is not published yet.
 
 ## Before publishing
 
-- Choose a license.
-- Scan the full git history for the items above, not just the current tree.
-- Check that third-party firmware blobs are not committed; fetch them at build time instead.
+- License: MIT ([LICENSE](../LICENSE)), chosen 2026-11-27. `stb_truetype.h` is public domain and is fetched at build time, not committed.
+- Run `scripts/check_public.py`. It scans the working tree and the full git history for private IPs, MAC addresses, any value found in `local/`, and binary or firmware files, and it exits non-zero on any hit. Firmware blobs must be fetched at build time instead of committed.

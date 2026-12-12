@@ -19,6 +19,8 @@ This repository is intended to be published on GitHub. See [docs/public-release.
 ## Map
 
 - [Architecture](docs/architecture.md): renderer, frame protocol, collectors, and device profiles.
+- [Theme](docs/theme.md): the colors, font, and readability rules every screen follows.
+- [Setup](docs/setup.md): build, flash, provision, install, and measure, one script per step.
 - [Devices](devices/): one directory per supported device.
 - [Frontends](frontends/): one directory per monitoring frontend.
 - [Public release](docs/public-release.md): what may and may not be published.

@@ -1,0 +1,19 @@
+{
+  "alpine": "edge",
+  "kernel": "",
+  "packages": [
+    "openssh-server",
+    "wpa_supplicant"
+  ],
+  "disable_gettys": true,
+  "panel": {"width": 1080, "height": 1920, "diagonal_in": 5.5, "viewing_distance_mm": 600},
+  "rotate": 90,
+  "theme": "cyberpunk",
+  "backlight_power": [[0, 978], [80, 991], [110, 999], [130, 1016], [150, 1041], [170, 1085],
+                      [190, 1165], [210, 1308], [230, 1566], [255, 2261]],
+  "charge_voltage_max_uv": 4000000,
+  "disable_services": [
+    "haveged",
+    "sleep-inhibitor"
+  ]
+}

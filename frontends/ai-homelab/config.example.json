@@ -1,0 +1,19 @@
+{
+  "title": "AI homelab",
+  "bind": "127.0.0.1",
+  "port": 8792,
+  "refresh": 5,
+  "cols": 6,
+  "allow": ["127.0.0.1/32", "<DEVICE_IP>/32"],
+  "gpus": [
+    {"pci": "<PCI_ADDRESS_GPU0>", "label": "GPU0", "owner": "llama.cpp"},
+    {"pci": "<PCI_ADDRESS_GPU1>", "label": "GPU1", "owner": "media"}
+  ],
+  "llm": {
+    "url": "http://127.0.0.1:<LLM_PORT>",
+    "key_file": "<PATH_TO_LLM_API_KEY_FILE>"
+  },
+  "disks": [
+    {"path": "<MODEL_STORAGE_PATH>", "label": "Models"}
+  ]
+}
