@@ -12,7 +12,7 @@ Every step runs from the workstation or the server; nothing is typed on the devi
 | 6. Renderer | `scripts/build_renderer.py`, then `scripts/install_renderer.py oneplus-bacon --host <ip> --url http://<server>:<port>/frame [--url ...] --tz <Area/City>` (one `--url` per frontend) | workstation |
 | 7. Measure | `scripts/measure_device.py oneplus-bacon --host <ip>`, `scripts/measure_collector.py` | workstation, server |
 | 8. Before publishing | `scripts/check_public.py` | workstation |
-| After renderer or layout changes | `scripts/check_theme.py` ([theme](theme.md)) | workstation |
+| After renderer or layout changes | `scripts/check_theme.py` ([theme](theme.md)), then `scripts/screenshots.py` to refresh the README images | workstation |
 
 ## Brightness and screen off
 

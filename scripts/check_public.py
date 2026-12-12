@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE_IP = re.compile(r"\b(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")
 MAC = re.compile(r"\b[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}\b")
 FIRMWARE = re.compile(r"\.(mbn|bin|img|mdt|b\d\d|elf|fw|hex)$", re.I)
+SCREENSHOT = re.compile(r"^docs/screenshots/[a-z0-9-]+\.png$")
 # Generic words that may legitimately appear in local/ values and in docs.
 COMMON = {"http", "https", "true", "false", "none", "user", "root", "frame", "homelab",
           "epaper", "cyberpunk"}  # theme names: public renderer options
@@ -79,15 +80,34 @@ def scan_text(name, text, secrets, problems):
             if v in line:
                 problems.append("%s:%d: value from %s" % (name, n, src))
 
+def check_screenshots(names, problems):
+    """README images can't be scanned as text. Allow them only when their
+    pixels match a fresh render from the fixtures (scripts/screenshots.py)."""
+    if not names:
+        return set()
+    import tempfile
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import screenshots
+    fresh = {p.name: p for p in screenshots.render(Path(tempfile.mkdtemp()), quiet=True)}
+    ok = set()
+    for name in names:
+        f = fresh.get(Path(name).name)
+        if f and screenshots.png_pixels(ROOT / name) == screenshots.png_pixels(f):
+            ok.add(name)
+        else:
+            problems.append("%s: not what scripts/screenshots.py renders from the fixtures; rerun it" % name)
+    return ok
+
 
 def main():
     secrets = local_secrets()
     problems = []
 
     tree = git("ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0")
+    shots = check_screenshots([n for n in tree if SCREENSHOT.match(n) and (ROOT / n).is_file()], problems)
     for name in filter(None, tree):
         p = ROOT / name
-        if not p.is_file():
+        if not p.is_file() or SCREENSHOT.match(name):
             continue
         data = p.read_bytes()
         if FIRMWARE.search(name) or b"\0" in data[:8192]:
