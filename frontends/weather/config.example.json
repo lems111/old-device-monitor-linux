@@ -1,0 +1,15 @@
+{
+  "title": "Weather",
+  "bind": "127.0.0.1",
+  "port": 8793,
+  "refresh": 120,
+  "fetch_every": 600,
+  "allow": [
+    "127.0.0.1/32",
+    "<DEVICE_IP>/32"
+  ],
+  "latitude": "<LATITUDE>",
+  "longitude": "<LONGITUDE>",
+  "units": "imperial",
+  "alerts": "nws"
+}

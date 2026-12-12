@@ -184,3 +184,20 @@ Tapping the dots opens a grid of the cards; swipes wrap at the ends. The grid is
 | Card shown | Renderer CPU / 120 s | Renderer RSS | Binary |
 |---|---|---|---|
 | Dashboard page 1 (landscape, cyberpunk) | 1.74 s | 9148 KB | 154740 B |
+
+## 2026-12-12: Weather frontend and icons
+
+The renderer now polls one URL per frontend (here two: AI homelab every 5 s, weather every 120 s) and draws shape icons. Renderer CPU from `/proc/<pid>/stat` over 120 s, landscape, cyberpunk, 8 cards:
+
+| Card shown | Renderer CPU / 120 s | Renderer RSS | Binary |
+|---|---|---|---|
+| Dashboard page 1, before (one URL) | 1.74 s | 9148 KB | 154740 B |
+| AI homelab page 2 (two URLs, icons) | 1.38 s | 9184 KB | 170540 B |
+| Weather page 2 | 0.38 s | 9144 KB | 170540 B |
+
+Weather collector on the server: 25 MB RSS (13 MB cgroup), 1.45 KB frame, about 40 ms CPU per upstream fetch (one per 10 min while polled), ETag/304 in between.
+
+Findings:
+
+- The second frontend adds no measurable renderer cost: off its card, a new frame is only measured for the dots.
+- Icons add 15.8 KB to the binary and no RAM.

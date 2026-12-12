@@ -1,0 +1,19 @@
+{
+ "features": [
+  {
+   "properties": {
+    "event": "Winter Storm Warning",
+    "severity": "Severe",
+    "ends": "2026-12-14T18:00:00-05:00"
+   }
+  },
+  {
+   "properties": {
+    "event": "Wind Advisory",
+    "severity": "Moderate",
+    "ends": null,
+    "expires": "2026-12-13T06:00:00-05:00"
+   }
+  }
+ ]
+}

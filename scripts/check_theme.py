@@ -40,6 +40,7 @@ FONTS = {  # same files as Alpine's font-droid package on the device
     "DroidSans-Bold.ttf": "2f529a3e60c007979d95d29794c3660694217fb882429fb33919d2245fe969e9",
 }
 MIN_ARCMIN, PREFERRED_ARCMIN, MIN_CONTRAST = 16, 20, 4.5
+MIN_ICON_CONTRAST = 3  # WCAG 1.4.11, non-text contrast
 
 
 def fonts():
@@ -170,7 +171,7 @@ def check(tname, theme_, exe, base, power, out, ratio, px_mm, dist, clock):
 
     c_line = next(k for k, v in theme.items() if v == "C_LINE")
     shaded = {shade(k): v for k, v in theme.items()}
-    bad_colors, stale_cr, rows = [], [], {}
+    bad_colors, stale_cr, rows, icons = [], [], {}, {}
     pages = scale = None
     while screens:
         name, extra = next(iter(screens.items()))
@@ -193,6 +194,18 @@ def check(tname, theme_, exe, base, power, out, ratio, px_mm, dist, clock):
             if line.startswith("pages\t") and name == "battery":
                 for p in range(1, int(line.split("\t")[1])):
                     screens["battery-page%d" % (p + 1)] = extra + ["--page", str(p)]
+            if line.startswith("icon\t"):
+                _, iname, size, fg, bg = line.split("\t")
+                fg, bg = int(fg, 16), int(bg, 16)
+                allowed = set(theme) | ({shade(c) for c in theme} if dimmed else set())
+                for what, c in (("icon", fg), ("icon background", bg)):
+                    if c not in allowed:
+                        bad_colors.append("%s: %s %s color #%06x is not a theme color" % (name, iname, what, c))
+                if not name.endswith("stale"):
+                    key = (theme.get(fg, "#%06x" % fg), theme.get(bg, "#%06x" % bg))
+                    icons.setdefault(key, [contrast(fg, bg), set(), set(), set()])
+                    icons[key][1].add(name.split("-")[0]), icons[key][2].add(iname), icons[key][3].add(int(size))
+                continue
             if not line.startswith("text\t"):
                 continue
             _, font, px, fg, bg, s = line.split("\t", 5)
@@ -229,6 +242,15 @@ def check(tname, theme_, exe, base, power, out, ratio, px_mm, dist, clock):
         print("| %s | %s | %d | %.1f' | %s on %s | %s | %s | %s |" % (
             res, font, px, arcmin, fg, bg, "disabled" if disabled else "%.1f:1" % cr, ", ".join(sorted(where)),
             ", ".join(uniq[:3]) + (" …" if len(uniq) > 3 else "")))
+    if icons:
+        print("\nIcons (shapes; each sits beside its text, so they need %.0f:1 like other graphics):\n" % MIN_ICON_CONTRAST)
+        print("| Result | Color on background | Contrast | px | Screen | Icons |")
+        print("|---|---|---|---|---|---|")
+        for (fg, bg), (cr, where, names, sizes) in sorted(icons.items(), key=lambda kv: kv[1][0]):
+            res = "pass" if cr >= MIN_ICON_CONTRAST else "FAIL"
+            fails += res == "FAIL"
+            print("| %s | %s on %s | %.1f:1 | %d-%d | %s | %s |" % (
+                res, fg, bg, cr, min(sizes), max(sizes), ", ".join(sorted(where)), ", ".join(sorted(names))))
     for b in dict.fromkeys(bad_colors):
         print("FAIL", b)
     if stale_cr:

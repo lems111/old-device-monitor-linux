@@ -47,7 +47,7 @@ Contrast is the WCAG 2 ratio of the color on `C_BG` / on `C_CARD`.
 
 1. Draw only theme colors. Add a token here and to every entry of `themes[]` before using a new color.
 2. Color means state. `C_OK`, `C_IDLE`, `C_WARN`, and `C_CRIT` mark widget state and nothing else; plain values are `C_TEXT`, and only `warn`/`crit` values are tinted. A palette without hue (`mono`) must also show `warn` and `crit` by shape.
-3. Active text needs at least 4.5:1 contrast. Disabled text (`C_LINE`) is exempt.
+3. Active text needs at least 4.5:1 contrast. Disabled text (`C_LINE`) is exempt. Icons are graphics, which need 3:1 (WCAG 1.4.11), and every icon sits beside text that says the same thing.
 4. Capital letters must be at least 16 arcminutes tall at the device's viewing distance, and 20 is preferred (ISO 9241-303 / ANSI HFES 100). The viewing distance and panel size are under `panel` in `devices/<device>/image.json`.
 5. Run `python3 scripts/check_theme.py` after any renderer or layout change, and with `--frame` when a new frontend's frame looks different from the sample.
 

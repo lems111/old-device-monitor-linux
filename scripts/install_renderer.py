@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Install the renderer on a running device as an OpenRC service, over SSH.
 
-  scripts/install_renderer.py oneplus-bacon --host <ip> [--url http://SERVER:PORT/frame]
+  scripts/install_renderer.py oneplus-bacon --host <ip> [--url http://SERVER:PORT/frame ...]
                               [--brightness PCT|none] [--theme dark|light|epaper] [--tz Area/City]
   scripts/install_renderer.py oneplus-bacon --host <ip> --remove
 
-The frame URL, brightness, theme and time zone are saved to the git-ignored
-local/<device>.renderer.json, so later runs need only --host. Re-run with a
+The frame URLs, brightness, theme and time zone are saved to the git-ignored
+local/<device>.renderer.json, so later runs need only --host. Repeat --url for
+more frontends (up to 4): their cards follow each other in that order, and
+passing --url replaces the saved list. Re-run with a
 new --brightness or --theme to change them; the service restarts in about 1 s.
 Without --theme, the device profile's "theme" is used (default dark).
 
@@ -48,7 +50,7 @@ INIT = """#!/sbin/openrc-run
 description="Old-Device Monitor renderer"
 supervisor=supervise-daemon
 command=/usr/local/bin/odm-render
-command_args="--url ${ODM_URL} ${ODM_ARGS}"
+command_args="${ODM_URLS} ${ODM_ARGS}"
 command_user=odm:video
 capabilities="^cap_sys_tty_config"
 respawn_delay=5
@@ -74,7 +76,7 @@ def main():
     ap.add_argument("device")
     ap.add_argument("--host", required=True)
     ap.add_argument("--user", default="user")
-    ap.add_argument("--url")
+    ap.add_argument("--url", action="append", help="a frontend's frame URL; repeat for more")
     ap.add_argument("--brightness", help="percent 0-100 of the backlight's max_brightness, or none")
     ap.add_argument("--theme", choices=["dark", "light", "epaper", "cyberpunk"])
     ap.add_argument("--rotate", type=int, choices=[0, 90, 180, 270],
@@ -95,8 +97,10 @@ def main():
                   + UDEV_PATH + "; deluser odm 2>/dev/null; true")
     else:
         cfg = json.loads(conf.read_text()) if conf.exists() else {}
+        if "url" in cfg:  # one URL, from before frontends could be combined
+            cfg["urls"] = [cfg.pop("url")]
         if args.url:
-            cfg["url"] = args.url
+            cfg["urls"] = args.url
         if args.brightness is not None:
             cfg["brightness"] = None if args.brightness == "none" else int(args.brightness)
         if args.theme:
@@ -106,11 +110,14 @@ def main():
         if args.rotate is not None:
             cfg["rotate"] = args.rotate
         cfg.pop("off", None)  # the screen-off schedule was removed
-        if "url" not in cfg:
+        if not cfg.get("urls"):
             sys.exit("pass --url once; it is saved to %s" % conf.relative_to(ROOT))
-        url, brightness = cfg["url"], cfg.get("brightness")
-        if not url.startswith("http://") or any(c in url for c in " \"'$`\\"):
-            sys.exit("url must be a plain http:// URL")
+        urls, brightness = cfg["urls"], cfg.get("brightness")
+        if len(urls) > 4:
+            sys.exit("at most 4 --url")
+        for url in urls:
+            if not url.startswith("http://") or any(c in url for c in " \"'$`\\"):
+                sys.exit("url must be a plain http:// URL: " + url)
         if brightness is not None and not 0 <= brightness <= 100:
             sys.exit("brightness must be 0-100")
         tz = cfg.get("tz")
@@ -148,7 +155,7 @@ def main():
             "cat > /etc/init.d/odm-render <<'EOF'\n%sEOF" % INIT,
             "chmod 755 /etc/init.d/odm-render",
             "printf '%%s\\n' %s %s > /etc/conf.d/odm-render" % (
-                shlex.quote("ODM_URL=" + url), shlex.quote('ODM_ARGS="%s"' % extra.strip())),
+                shlex.quote('ODM_URLS="%s"' % " ".join("--url " + u for u in urls)), shlex.quote('ODM_ARGS="%s"' % extra.strip())),
             "rc-update -q add odm-render default",
             "rc-service -q odm-render restart",
             "sleep 3; rc-service odm-render status; tail -3 /var/log/odm-render.log",

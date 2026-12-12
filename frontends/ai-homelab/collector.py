@@ -198,17 +198,18 @@ def gpu_widgets(name, owner, g, history, per):
     else:
         head = {"type": "status", "label": name, "value": owner or "gpu", "state": state_for(g["temp"], 90, 100)}
         off = None
+    head["icon"] = "gpu"
     if owner and head["value"] != owner:
         head["detail"] = owner
     used, total, temp, power = (g.get(k) for k in ("vram_used", "vram_total", "temp", "power"))
     vram_pct = 100 * used / total if used and total else None
-    vram = {"type": "bar", "label": "VRAM", "value": gb(used), "max": gb(total), "unit": "GB",
+    vram = {"type": "bar", "label": "VRAM", "icon": "memory", "value": gb(used), "max": gb(total), "unit": "GB",
             "state": off or state_for(vram_pct, 90, 97)}
-    busy = {"type": "sparkline", "label": "Busy", "values": list(history[name]), "max": 100, "unit": "%",
+    busy = {"type": "sparkline", "label": "Busy", "icon": "pulse", "values": list(history[name]), "max": 100, "unit": "%",
             "state": off or ("ok" if g.get("busy") is not None else "unknown")}
-    tval = {"type": "value", "label": "Temp", "value": None if temp is None else round(temp), "unit": "°C",
+    tval = {"type": "value", "label": "Temp", "icon": "thermo", "value": None if temp is None else round(temp), "unit": "°C",
             "state": off or state_for(temp, 90, 100)}
-    pval = {"type": "value", "label": "Power", "value": None if power is None else round(power), "unit": "W",
+    pval = {"type": "value", "label": "Power", "icon": "bolt", "value": None if power is None else round(power), "unit": "W",
             "state": off or ("unknown" if power is None else "ok")}
     if per >= 3:
         rows = [[(head, per)], [(busy, per - 1), (tval, 1)], [(vram, per - 1), (pval, 1)]]
@@ -241,22 +242,22 @@ def build_widgets(cfg, gpus, host, llm, history, cols=6):
     else:
         llm_state, llm_text = "ok", "ready"
     half = cols // 2 if cols >= 4 else cols
-    w.append({"type": "status", "label": "LLM", "value": llm_text, "state": llm_state,
+    w.append({"type": "status", "label": "LLM", "icon": "chat", "value": llm_text, "state": llm_state,
               "detail": llm["model"] or "-", "span": half})
     w.append({"type": "value", "label": "Requests",
               "value": "-" if llm["active"] is None else "%d / %d" % (llm["active"], llm["queued"] or 0),
               "unit": "active / queued", "span": cols - half if cols >= 4 else cols})
 
     load_pct = 100 * host["load1"] / host["cpus"] if host["load1"] is not None and host["cpus"] else None
-    w.append({"type": "value", "label": "Load", "value": host["load1"], "state": state_for(load_pct, 80, 100)})
-    for label, used, total, warn in (("RAM", host["mem_used"], host["mem_total"], 85),
-                                     ("Swap", host["swap_used"], host["swap_total"], 75)):
+    w.append({"type": "value", "label": "Load", "icon": "gauge", "value": host["load1"], "state": state_for(load_pct, 80, 100)})
+    for label, icon, used, total, warn in (("RAM", "memory", host["mem_used"], host["mem_total"], 85),
+                                           ("Swap", "disk", host["swap_used"], host["swap_total"], 75)):
         pct = 100 * used / total if used is not None and total else None
-        w.append({"type": "bar", "label": label, "value": gb(used), "max": gb(total), "unit": "GB",
+        w.append({"type": "bar", "label": label, "icon": icon, "value": gb(used), "max": gb(total), "unit": "GB",
                   "state": state_for(pct, warn, 95)})
     for d in host["disks"]:
         pct = 100 * d["used"] / d["total"] if d["used"] is not None and d["total"] else None
-        w.append({"type": "bar", "label": d["label"], "value": gb(d["used"]), "max": gb(d["total"]),
+        w.append({"type": "bar", "label": d["label"], "icon": "disk", "value": gb(d["used"]), "max": gb(d["total"]),
                   "unit": "GB", "state": state_for(pct, 85, 95)})
     if cols >= 6:  # Load, RAM and Swap share a row; disks two to a row
         nd = len(host["disks"])
@@ -318,6 +319,7 @@ class Collector:
             "refresh": self.refresh,
             "stale_after": self.refresh * 3,
             "title": self.cfg.get("title", "AI homelab"),
+            "icon": "server",
             "cols": cols,
             "widgets": widgets,
         }
