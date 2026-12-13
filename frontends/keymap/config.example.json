@@ -1,0 +1,97 @@
+{
+  "title": "ATS keys",
+  "bind": "127.0.0.1",
+  "port": 8794,
+  "refresh": 3600,
+  "allow": [
+    "127.0.0.1/32",
+    "<DEVICE_IP>/32"
+  ],
+  "keys": [
+    [
+      [
+        "Space · time",
+        "Pause"
+      ],
+      [
+        "1 · speed",
+        "x1"
+      ],
+      [
+        "2 · speed",
+        "x1.5"
+      ],
+      [
+        "3 · speed",
+        "x2"
+      ]
+    ],
+    [
+      [
+        "4 · speed",
+        "x3"
+      ],
+      [
+        "F · trees",
+        "Mark"
+      ],
+      [
+        "G · trees",
+        "Unmark"
+      ],
+      [
+        "V · building",
+        "Demolish"
+      ]
+    ],
+    [
+      [
+        "Alt · hold",
+        "Workers"
+      ],
+      [
+        "Ctrl · hold",
+        "Recipes"
+      ],
+      [
+        "B · overlay",
+        "Resource"
+      ],
+      [
+        "Tab · overlay",
+        "Rainpunk"
+      ]
+    ],
+    [
+      [
+        "Shift · hold",
+        "Copy"
+      ],
+      [
+        "M · building",
+        "Move"
+      ],
+      [
+        "R · building",
+        "Rotate"
+      ],
+      [
+        "U · panel",
+        "Recipes"
+      ]
+    ]
+  ],
+  "knobs_note": "big knob: volume, press mutes",
+  "knobs": [
+    [
+      "Knob 1",
+      "prev / next same building",
+      "home camera"
+    ],
+    [
+      "Knob 2",
+      "nothing",
+      "Numpad layer"
+    ]
+  ]
+}
