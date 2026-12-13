@@ -1,0 +1,187 @@
+{
+ "name": "office",
+ "title": "Office keys",
+ "short": "Office",
+ "order": 1,
+ "layer": 3,
+ "note": "Get here: knob 2 press twice from Normal · cycle: Normal → TF2 → profile layer → Numpad → Normal · macOS + Teams",
+ "grid": [
+  [
+   [
+    "LGUI+C",
+    "Cmd C",
+    "Copy",
+    "⌘C",
+    "Copy",
+    "edit"
+   ],
+   [
+    "LGUI+V",
+    "Cmd V",
+    "Paste",
+    "⌘V",
+    "Paste",
+    "edit"
+   ],
+   [
+    "LGUI+Z",
+    "Cmd Z",
+    "Undo",
+    "⌘Z",
+    "Undo",
+    "edit"
+   ],
+   [
+    "LSFT+LGUI+Z",
+    "Shift Cmd Z",
+    "Redo",
+    "⇧⌘Z",
+    "Redo",
+    "edit"
+   ]
+  ],
+  [
+   [
+    "LGUI+F",
+    "Cmd F",
+    "Find",
+    "⌘F",
+    "Find",
+    "doc"
+   ],
+   [
+    "LGUI+S",
+    "Cmd S",
+    "Save",
+    "⌘S",
+    "Save",
+    "doc"
+   ],
+   [
+    "LGUI+SPACE",
+    "Cmd Space",
+    "Spotlight",
+    "⌘␣",
+    "Spotlight search",
+    "nav"
+   ],
+   [
+    "LGUI+TAB",
+    "Cmd Tab",
+    "Switch",
+    "⌘⇥",
+    "Switch app",
+    "nav"
+   ]
+  ],
+  [
+   [
+    "LSFT+LGUI+LBRC",
+    "Shift Cmd [",
+    "Prev tab",
+    "⇧⌘[",
+    "Previous tab",
+    "nav"
+   ],
+   [
+    "LSFT+LGUI+RBRC",
+    "Shift Cmd ]",
+    "Next tab",
+    "⇧⌘]",
+    "Next tab",
+    "nav"
+   ],
+   [
+    "LGUI+T",
+    "Cmd T",
+    "New tab",
+    "⌘T",
+    "New tab",
+    "nav"
+   ],
+   [
+    "LGUI+W",
+    "Cmd W",
+    "Close",
+    "⌘W",
+    "Close tab / window",
+    "nav"
+   ]
+  ],
+  [
+   [
+    "LSFT+LGUI+M",
+    "Shift Cmd M",
+    "Mic",
+    "⇧⌘M",
+    "Teams: mute / unmute mic",
+    "meet"
+   ],
+   [
+    "LSFT+LGUI+O",
+    "Shift Cmd O",
+    "Camera",
+    "⇧⌘O",
+    "Teams: camera on / off",
+    "meet"
+   ],
+   [
+    "LSFT+LGUI+N4",
+    "Shift Cmd 4",
+    "Snip",
+    "⇧⌘4",
+    "Screenshot area",
+    "sys"
+   ],
+   [
+    "LCTL+LGUI+Q",
+    "Ctrl Cmd Q",
+    "Lock",
+    "⌃⌘Q",
+    "Lock screen",
+    "sys"
+   ]
+  ]
+ ],
+ "knobs": [
+  {
+   "label": "K1",
+   "does": "Zoom · 100%",
+   "ccw": "LGUI+MINUS",
+   "cw": "LGUI+EQUAL",
+   "press": "LGUI+N0",
+   "lines": [
+    "Turn: zoom out / in (⌘− / ⌘=)",
+    "Press: actual size (⌘0)"
+   ]
+  },
+  {
+   "label": "K2",
+   "does": "Numpad",
+   "ccw": "NO",
+   "cw": "NO",
+   "press": "TO(1)",
+   "lines": [
+    "Turn: (nothing)",
+    "Press: → Numpad layer"
+   ]
+  },
+  {
+   "label": "Big",
+   "does": "Vol · Mute",
+   "ccw": "VOLD",
+   "cw": "VOLU",
+   "press": "MUTE",
+   "lines": [
+    "Turn: Mac volume  ·  Press: mute"
+   ]
+  }
+ ],
+ "groups": {
+  "edit": "Edit",
+  "doc": "Find / save",
+  "nav": "Apps & tabs",
+  "meet": "Teams call",
+  "sys": "System"
+ }
+}

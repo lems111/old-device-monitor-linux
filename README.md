@@ -51,7 +51,7 @@ collector (one per dashboard) --HTTP-->    odm-render: polls each frame URL,
 |---|---|
 | [AI homelab](frontends/ai-homelab/) | AMD GPUs, the local LLM proxy, host memory and disk |
 | [Weather](frontends/weather/) | Open-Meteo forecast and US NWS alerts, no API key |
-| [Keymap](frontends/keymap/) | A macropad layer as a cheat sheet, from a static config |
+| [Keymap](frontends/keymap/) | A macropad keymap on one card, with a tap-to-load profile picker |
 
 ## Get started
 

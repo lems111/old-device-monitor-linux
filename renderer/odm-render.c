@@ -896,6 +896,8 @@ static int need_width(J *w) {
     } else if (!strcmp(type, "sparkline")) {
         spark_line(w, line, sizeof line);
         lw += T / 2 + text_width(&font_bold, line, T);
+    } else if (!strcmp(type, "key")) {
+        return text_width(&font_bold, value_text(w, "value", nb, sizeof nb), T); /* the label is optional */
     } else if (!strcmp(type, "status")) {
         n = T * 3 / 4 + text_width(&font_bold, value_text(w, "value", nb, sizeof nb), T);
         if (detail) { int d = T * 3 / 4 + text_width(&font_regular, detail, T); if (d > n) n = d; }
@@ -906,6 +908,7 @@ static int need_width(J *w) {
 /* Card height a widget needs at the current type sizes. */
 static int card_height(J *w) {
     const char *type = jstr(w, "type", "");
+    if (!strcmp(type, "key")) return 2 * PAD + (int)(ty_L * cap_ratio(&font_bold)) + ty_L / 4;
     int h = PAD + ascent(&font_regular, ty_L) + LGAP + PAD;
     if (!strcmp(type, "value")) h += ascent(&font_bold, ty_V);
     else if (!strcmp(type, "text")) h += ascent(&font_bold, ty_M) + ty_M / 5;
@@ -963,6 +966,19 @@ static void draw_widget(Canvas *c, J *w, Box b) {
     /* Icons: the accent, unless the state tints the value. */
     uint32_t icol = vcol == fg && card == C_CARD ? C_ACCENT : vcol;
     int bottom = b.y + b.h - pad;
+
+    /* key: one line, the value; the label beside it only when both fit. */
+    if (!strcmp(type, "key")) {
+        const char *v = value_text(w, "value", nb, sizeof nb);
+        int base = b.y + (b.h + (int)(L * cap_ratio(&font_bold))) / 2;
+        int vw = text_width(&font_bold, v, L), lw = *label ? text_width(&font_regular, label, L) : 0;
+        if (lw && lw + L / 2 + vw <= iw) {
+            text(c, &font_regular, ix, base, label, L, lab);
+            text(c, &font_bold, ix + iw - vw, base, v, L, vcol);
+        } else
+            text(c, &font_bold, ix, base, v, fit(&font_bold, v, L, iw), vcol);
+        return;
+    }
 
     if (!strcmp(type, "sparkline")) {
         J *vals = jget(w, "values");
@@ -1108,7 +1124,7 @@ typedef struct {
 static void layout(Canvas *c, J *root, Layout *o, int m, int gap, int top) {
     J *ws = jget(root, "widgets");
     int cols = (int)jnum(root, "cols", 1);
-    cols = cols < 1 ? 1 : cols > 6 ? 6 : cols;
+    cols = cols < 1 ? 1 : cols > 12 ? 12 : cols;
     int cw = (c->w - 2 * m - gap * (cols - 1)) / cols, nrows = 0, cur = cols;
     o->nw = 0; o->cols = cols; o->cw = cw;
     for (J *w = ws && ws->type == J_ARR ? ws->kid : NULL; w && o->nw < MAXW; w = w->next) {
@@ -1164,6 +1180,24 @@ static int g_bar_noclock;    /* the clock card: no time and date in the bar */
 static void draw_status(Canvas *c);
 static void draw_dots(Canvas *c);
 
+/* Tappable widgets on the card shown: a widget with "tap" sends that id back
+ * to its frontend (docs/frame-protocol.md). Ids are [a-z0-9-] only. */
+typedef struct { Box b; char id[32]; } Tap;
+static Tap g_taps[MAXW];
+static int g_ntap;
+static void tap_add(Box b, const char *id) {
+    if (g_ntap >= MAXW || !id || !*id || strlen(id) >= sizeof g_taps[0].id || strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(id)) return;
+    g_taps[g_ntap].b = b;
+    snprintf(g_taps[g_ntap++].id, sizeof g_taps[0].id, "%s", id);
+}
+static const char *tap_hit(int x, int y) {
+    for (int i = 0; i < g_ntap; i++) {
+        Box b = g_taps[i].b;
+        if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return g_taps[i].id;
+    }
+    return NULL;
+}
+
 static int state_rank(int st) {
     return st == ST_CRIT ? 5 : st == ST_WARN ? 4 : st == ST_UNKNOWN ? 3 : st == ST_OK ? 2 : st == ST_IDLE ? 1 : 0;
 }
@@ -1173,7 +1207,7 @@ static int state_rank(int st) {
  * poll, and the card is marked stale. err explains why. With draw 0 it only
  * counts the pages and their worst states, for the dots and the overview. */
 static void render(Canvas *c, Deck *d, const char *frame, long age, const char *err, int live, int draw) {
-    if (draw) fill(c, 0, 0, c->w, c->h, C_BG), g_bar_title[0] = g_bar_icon[0] = 0;
+    if (draw) fill(c, 0, 0, c->w, c->h, C_BG), g_bar_title[0] = g_bar_icon[0] = 0, g_ntap = 0;
     set_type(10);
     J *root = frame && *frame ? jparse(frame) : NULL;
     const char *msg = !root ? (frame && *frame ? "Bad frame" : "Waiting for data")
@@ -1245,6 +1279,7 @@ static void render(Canvas *c, Deck *d, const char *frame, long age, const char *
                  lo.rh[lo.row[i]]};
         if (lo.sect[lo.row[i]]) draw_section(c, lo.item[i], b);
         else draw_widget(c, lo.item[i], b);
+        tap_add(b, jstr(lo.item[i], "tap", NULL));
     }
     /* A green dot by the title means fresh data; stale gets a label. */
     int r = hh / 9, cy = t0 + hh / 2;
@@ -1261,8 +1296,10 @@ static void render(Canvas *c, Deck *d, const char *frame, long age, const char *
             text(c, &font_bold, c->w - m - bw + px / 2, cy + ascent(&font_bold, px) / 2 - px / 8, sm, px, C_BG);
         }
         if (err) {
-            int ep = fit(&font_regular, err, ty_L, c->w - 2 * m);
-            text(c, &font_regular, m, c->h - m - foot_h(), err, ep, state_color(ST_WARN));
+            int ep = fit(&font_regular, err, ty_L, c->w - 2 * m), ey = c->h - m - foot_h(), ea = ascent(&font_regular, ep);
+            /* On the background, not over a full page's last row of cards. */
+            fill(c, m - ep / 4, ey - ea - ep / 4, text_width(&font_regular, err, ep) + ep / 2, ea + ep / 2, C_BG);
+            text(c, &font_regular, m, ey, err, ep, state_color(ST_WARN));
         }
     }
     draw_status(c);
@@ -2614,8 +2651,20 @@ int main(int argc, char **argv) {
                 if (id == B_DIM || id == B_BRIGHT) backlight_set(g_bright);
                 if (id >= B_THEME0) fprintf(stderr, "%s: theme %s\n", progname, th->name);
                 if (id) dirty = 1;
+                const char *tid = !id && g_view == V_DASH ? tap_hit(gx, gy) : NULL;
+                if (tid) { /* GET <frame URL's directory>/tap/<id>, then poll at once */
+                    Url tu = src[g_src].u;
+                    char *sl = strrchr(tu.path, '/');
+                    if (sl) snprintf(sl + 1, sizeof tu.path - (sl + 1 - tu.path), "tap/%s", tid);
+                    static char tb[64];
+                    char te[4] = "";
+                    const char *e = NULL;
+                    int st = sl ? http_get(&tu, te, sizeof te, tb, sizeof tb, &e) : -1;
+                    fprintf(stderr, "%s: tap %s -> %d\n", progname, tid, st);
+                    src[g_src].next_poll = now;
+                }
                 /* A tap on the dots (or just above them) opens the overview. */
-                else if (gy >= c.h - (marg(&c) + foot_h()) * 3 / 2) {
+                else if (!tid && gy >= c.h - (marg(&c) + foot_h()) * 3 / 2) {
                     g_grid = 1, grid_until = now_ms() + GRID_MS, dirty = 1;
                     fprintf(stderr, "%s: overview\n", progname);
                 }

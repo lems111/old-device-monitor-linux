@@ -25,15 +25,17 @@ import check_theme  # noqa: E402
 ROOT = br.ROOT
 AI = ROOT / "renderer/fixtures/theme-sample.json"
 WEATHER = ROOT / "frontends/weather/fixtures/frame.json"
+KEYMAP = ROOT / "frontends/keymap/fixtures/frame.json"
 POWER = ROOT / "renderer/fixtures/power_supply"
 CLOCK = 1797086880  # Sat 2026-12-12 2:48 PM; TZ is UTC below
 
-# name: (theme, extra renderer arguments). Frontends: 0 AI homelab, 1 weather.
+# name: (theme, extra renderer arguments). Frontends: 0 AI homelab, 1 weather, 2 keymap.
 SHOTS = {
     "ai-homelab": ("cyberpunk", []),
     "ai-homelab-2": ("cyberpunk", ["--page", "1"]),
     "weather": ("cyberpunk", ["--src", "1"]),
     "weather-forecast": ("cyberpunk", ["--src", "1", "--page", "1"]),
+    "keymap": ("cyberpunk", ["--src", "2"]),
     "battery": ("cyberpunk", ["--screen", "battery"]),
     "clock": ("cyberpunk", ["--screen", "clock"]),
     "overview": ("cyberpunk", ["--screen", "grid"]),
@@ -82,7 +84,7 @@ def render(out, device="oneplus-bacon", quiet=False):
     subprocess.run(["cc", "-std=c11", "-Os", "-Wno-unused-function", "-I", str(br.TOOLS),
                     "-o", str(exe), str(br.SRC), "-lm"], check=True)
 
-    base = [str(exe), "--in", str(AI), "--in", str(WEATHER), "--font-dir", str(check_theme.fonts()),
+    base = [str(exe), "--in", str(AI), "--in", str(WEATHER), "--in", str(KEYMAP), "--font-dir", str(check_theme.fonts()),
             "--size", "%dx%d" % (panel["width"], panel["height"]), "--min-cap", str(br.min_cap_px(profile)),
             "--power-supply", str(POWER), "--clock", str(CLOCK)]
     if profile.get("rotate"):

@@ -1,1 +1,147 @@
-{"v":1,"seq":1,"ts":1797143608,"refresh":3600,"stale_after":14400,"title":"ATS keys","cols":4,"widgets":[{"type":"text","label":"Space · time","value":"Pause"},{"type":"text","label":"1 · speed","value":"x1"},{"type":"text","label":"2 · speed","value":"x1.5"},{"type":"text","label":"3 · speed","value":"x2"},{"type":"text","label":"4 · speed","value":"x3"},{"type":"text","label":"F · trees","value":"Mark"},{"type":"text","label":"G · trees","value":"Unmark"},{"type":"text","label":"V · building","value":"Demolish"},{"type":"text","label":"Alt · hold","value":"Workers"},{"type":"text","label":"Ctrl · hold","value":"Recipes"},{"type":"text","label":"B · overlay","value":"Resource"},{"type":"text","label":"Tab · overlay","value":"Rainpunk"},{"type":"text","label":"Shift · hold","value":"Copy"},{"type":"text","label":"M · building","value":"Move"},{"type":"text","label":"R · building","value":"Rotate"},{"type":"text","label":"U · panel","value":"Recipes"},{"type":"status","span":4,"label":"Knobs","value":"big knob: volume, press mutes","state":"idle","icon":"sliders"},{"type":"text","span":2,"label":"Knob 1 · turn: prev / next same building","value":"Press: home camera"},{"type":"text","span":2,"label":"Knob 2 · turn: nothing","value":"Press: Numpad layer"}]}
+{
+ "v": 1,
+ "seq": 1,
+ "ts": 1765600000,
+ "refresh": 60,
+ "stale_after": 14400,
+ "title": "Office keys",
+ "cols": 12,
+ "widgets": [
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd C",
+   "value": "Copy"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd V",
+   "value": "Paste"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd Z",
+   "value": "Undo"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd Z",
+   "value": "Redo"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd F",
+   "value": "Find"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd S",
+   "value": "Save"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd Space",
+   "value": "Spotlight"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd Tab",
+   "value": "Switch"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd [",
+   "value": "Prev tab"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd ]",
+   "value": "Next tab"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd T",
+   "value": "New tab"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Cmd W",
+   "value": "Close"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd M",
+   "value": "Mic"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd O",
+   "value": "Camera"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Shift Cmd 4",
+   "value": "Snip"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "Ctrl Cmd Q",
+   "value": "Lock"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "K1",
+   "value": "Zoom · 100%"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "K2",
+   "value": "Numpad"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "Big",
+   "value": "Vol · Mute"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "",
+   "value": "Office",
+   "tap": "p-office",
+   "state": "ok"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "",
+   "value": "ATS",
+   "tap": "p-ats"
+  },
+  {
+   "type": "key",
+   "span": 4,
+   "label": "Mac",
+   "value": "ready",
+   "state": "idle"
+  }
+ ]
+}

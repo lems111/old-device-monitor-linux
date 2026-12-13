@@ -1,0 +1,121 @@
+{
+ "name": "ats",
+ "title": "ATS keys",
+ "short": "ATS",
+ "order": 2,
+ "layer": 3,
+ "note": "Get here: knob 2 press twice from Normal · cycle: Normal → TF2 → profile layer → Numpad → Normal · game default binds",
+ "grid": [
+  [
+   [
+    "SPACE",
+    "Space",
+    "Pause"
+   ],
+   [
+    "N1",
+    "1",
+    "x1"
+   ],
+   [
+    "N2",
+    "2",
+    "x1.5"
+   ],
+   [
+    "N3",
+    "3",
+    "x2"
+   ]
+  ],
+  [
+   [
+    "N4",
+    "4",
+    "x3"
+   ],
+   [
+    "F",
+    "F",
+    "Mark"
+   ],
+   [
+    "G",
+    "G",
+    "Unmark"
+   ],
+   [
+    "V",
+    "V",
+    "Demolish"
+   ]
+  ],
+  [
+   [
+    "LALT",
+    "Alt",
+    "Workers"
+   ],
+   [
+    "LCTL",
+    "Ctrl",
+    "Recipes"
+   ],
+   [
+    "B",
+    "B",
+    "Resource"
+   ],
+   [
+    "TAB",
+    "Tab",
+    "Rainpunk"
+   ]
+  ],
+  [
+   [
+    "LSFT",
+    "Shift",
+    "Copy"
+   ],
+   [
+    "M",
+    "M",
+    "Move"
+   ],
+   [
+    "R",
+    "R",
+    "Rotate"
+   ],
+   [
+    "U",
+    "U",
+    "Recipes"
+   ]
+  ]
+ ],
+ "knobs": [
+  {
+   "label": "K1",
+   "does": "‹ › Bldg · Home",
+   "ccw": "LEFT",
+   "cw": "RIGHT",
+   "press": "H"
+  },
+  {
+   "label": "K2",
+   "does": "Numpad",
+   "ccw": "NO",
+   "cw": "NO",
+   "press": "TO(1)"
+  },
+  {
+   "label": "Big",
+   "does": "Vol · Mute",
+   "ccw": "VOLD",
+   "cw": "VOLU",
+   "press": "MUTE"
+  }
+ ]
+}
