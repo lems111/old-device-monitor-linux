@@ -39,7 +39,7 @@ The agent for the DOIO KB16 (VIA) lives with the pad's scripts, outside this rep
 One JSON file per profile, shared with the pad's loader ([examples](fixtures/profiles/)):
 
 ```json
-{"name": "office", "title": "Office keys", "short": "Office", "order": 1, "layer": 3,
+{"name": "office", "title": "Office keys", "short": "Office", "order": 1, "layer": 0,
  "grid": [[["LGUI+C", "Cmd C", "Copy"], ...4 per row], ...4 rows],
  "knobs": [{"label": "K1", "does": "Zoom · 100%", "ccw": "LGUI+MINUS", "cw": "LGUI+EQUAL", "press": "LGUI+N0"}, ...]}
 ```

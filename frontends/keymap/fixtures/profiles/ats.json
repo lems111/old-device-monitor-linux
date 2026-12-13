@@ -3,8 +3,8 @@
  "title": "ATS keys",
  "short": "ATS",
  "order": 2,
- "layer": 3,
- "note": "Get here: knob 2 press twice from Normal · cycle: Normal → TF2 → profile layer → Numpad → Normal · game default binds",
+ "layer": 0,
+ "note": "Boot layer: live after replug · knob 2 cycle: profile → TF2 → Normal → Numpad → profile · game default binds",
  "grid": [
   [
    [
@@ -105,10 +105,10 @@
   },
   {
    "label": "K2",
-   "does": "Numpad",
+   "does": "TF2",
    "ccw": "NO",
    "cw": "NO",
-   "press": "TO(1)"
+   "press": "TO(2)"
   },
   {
    "label": "Big",
