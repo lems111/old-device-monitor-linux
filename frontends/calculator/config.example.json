@@ -1,0 +1,10 @@
+{
+  "title": "Calculator",
+  "bind": "127.0.0.1",
+  "port": 8795,
+  "clear_after": 900,
+  "allow": [
+    "127.0.0.1/32",
+    "<DEVICE_IP>/32"
+  ]
+}

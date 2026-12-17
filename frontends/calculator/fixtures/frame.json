@@ -1,0 +1,157 @@
+{
+ "v": 1,
+ "seq": 1,
+ "ts": 1765600000,
+ "refresh": 3600,
+ "stale_after": 604800,
+ "title": "Calculator",
+ "cols": 12,
+ "widgets": [
+  {
+   "type": "value",
+   "span": 4,
+   "label": "128 ×",
+   "value": "4"
+  },
+  {
+   "type": "key",
+   "span": 2,
+   "label": "",
+   "value": "C",
+   "tap": "clr"
+  },
+  {
+   "type": "key",
+   "span": 2,
+   "label": "",
+   "value": "Del",
+   "tap": "back"
+  },
+  {
+   "type": "key",
+   "span": 2,
+   "label": "",
+   "value": "±",
+   "tap": "neg"
+  },
+  {
+   "type": "key",
+   "span": 2,
+   "label": "",
+   "value": "%",
+   "tap": "pct"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "7",
+   "tap": "k-7"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "8",
+   "tap": "k-8"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "9",
+   "tap": "k-9"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "÷",
+   "tap": "op-div"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "4",
+   "tap": "k-4"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "5",
+   "tap": "k-5"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "6",
+   "tap": "k-6"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "×",
+   "tap": "op-mul"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "1",
+   "tap": "k-1"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "2",
+   "tap": "k-2"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "3",
+   "tap": "k-3"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "−",
+   "tap": "op-sub"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "0",
+   "tap": "k-0"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": ".",
+   "tap": "dot"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "=",
+   "tap": "eq"
+  },
+  {
+   "type": "key",
+   "span": 3,
+   "label": "",
+   "value": "+",
+   "tap": "op-add"
+  }
+ ]
+}
