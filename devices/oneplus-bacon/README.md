@@ -10,7 +10,7 @@ Status: flashed with postmarketOS edge (kernel 6.16, OpenRC, console UI) and run
 | Architecture | armv7 |
 | Mainline kernel | postmarketOS `linux-postmarketos-qcom-msm8974`, 6.16 verified on device |
 | Display path | DRM/KMS, DSI command-mode panel, 1080×1920 XRGB8888 |
-| Wi-Fi | wcn36xx; set the regulatory country or 5 GHz is unreliable |
+| Wi-Fi | wcn36xx; set the regulatory country or 5 GHz is unreliable. A Wi-Fi firmware crash (seen when the router restarts) removes `wlan0` until a reboot (`IRQ tx not found` on re-probe), so `provision_wifi.py` installs `odm-wifi-watchdog`: reboot after 5 min without `wlan0`, at most hourly (~1 MB RSS). Profiles retry forever. |
 | Backlight | `/sys/class/backlight/lcd-backlight`, max 255; power is flat to 110, +5 % at 150, doubles at 255 (curve in `backlight_power`) |
 | Touch | Synaptics S3508 (rmi4, I2C), `/dev/input/event3`, 0..1080 × 0..1920, matches the panel; no measurable power cost while armed |
 | Haptics | `pm8xxx_vib_ffmemless`, `/dev/input/event0`, FF_RUMBLE |

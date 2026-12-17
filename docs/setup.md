@@ -6,7 +6,7 @@ Every step runs from the workstation or the server; nothing is typed on the devi
 |---|---|---|
 | 1. Build the image | `scripts/build_image.py oneplus-bacon` | server |
 | 2. Flash (one button hold, once) | `scripts/flash_device.py oneplus-bacon` | workstation, USB |
-| 3. Wi-Fi | `scripts/provision_wifi.py oneplus-bacon --host <usb-ip>` reads `local/<device>.wifi.json` (networks, priorities, regulatory country) | workstation |
+| 3. Wi-Fi | `scripts/provision_wifi.py oneplus-bacon --host <usb-ip>` reads `local/<device>.wifi.json` (networks, priorities, regulatory country); profiles retry forever, and `odm-wifi-watchdog` reboots the device if `wlan0` vanishes ([why](../devices/oneplus-bacon/README.md)) | workstation |
 | 4. Trim services | `scripts/trim_device.py oneplus-bacon --host <ip>` uses `disable_services` and `disable_gettys` in `devices/<device>/image.json` | workstation |
 | 5. Collector | `scripts/install_collector.py <frontend>` (`ai-homelab`, `weather`, `keymap`, `calculator`) installs a systemd user service with memory and CPU caps; allow-list the device IP in `local/<frontend>.json` | server |
 | 6. Renderer | `scripts/build_renderer.py`, then `scripts/install_renderer.py oneplus-bacon --host <ip> --url http://<server>:<port>/frame [--url ...] --tz <Area/City>` (one `--url` per frontend) | workstation |
